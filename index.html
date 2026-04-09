@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>報價單工具 — 協醫智科有限公司</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'Times New Roman', serif;
+      background: #b0b4bb;
+      color: #111;
+      font-size: 13px;
+    }
+    .app { display: flex; height: 100vh; overflow: hidden; }
+
+    /* ══ LEFT PANEL ══ */
+    .panel-left {
+      width: 390px; min-width: 360px;
+      background: #f5f5f5;
+      border-right: 1px solid #ccc;
+      overflow-y: auto;
+      padding: 14px 13px 30px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .panel-left > h1 {
+      font-size: 15px; font-weight: 900; color: #1a3a5c;
+      border-bottom: 2px solid #1a3a5c; padding-bottom: 6px;
+    }
+    .sec { background: #fff; border: 1px solid #ddd; border-radius: 5px; padding: 10px 11px; }
+    .sec h2 { font-size: 11px; font-weight: 700; color: #1a3a5c; margin-bottom: 8px; border-bottom: 1px solid #eee; padding-bottom: 4px; }
+    .fg { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+    .fg:last-child { margin-bottom: 0; }
+    .fg label { font-size: 10.5px; color: #555; font-weight: 600; }
+    .fg input, .fg select, .fg textarea {
+      border: 1px solid #ccc; border-radius: 4px;
+      padding: 4px 7px; font-size: 12.5px; font-family: inherit;
+      color: #111; background: #fff; width: 100%;
+    }
+    .fg input:focus, .fg select:focus, .fg textarea:focus { outline: none; border-color: #1a3a5c; }
+    .fg textarea { resize: vertical; min-height: 44px; line-height: 1.6; }
+    .frow { display: flex; gap: 7px; }
+    .frow .fg { flex: 1; }
+
+    /* item block */
+    .item-block {
+      background: #f9f9f9; border: 1px solid #e0e0e0;
+      border-radius: 4px; padding: 8px 9px; margin-bottom: 7px;
+    }
+    .item-head { display: flex; gap: 5px; align-items: center; margin-bottom: 5px; }
+    .item-head select { flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 4px 6px; font-size: 12px; font-family: inherit; background: #fff; }
+    .item-head .btn-rm {
+      background: none; border: 1px solid #f0a0a0; border-radius: 3px;
+      color: #c04040; cursor: pointer; font-size: 13px;
+      width: 24px; height: 24px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .item-custom { margin-bottom: 5px; display: none; }
+    .item-custom input { width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 4px 6px; font-size: 12px; font-family: inherit; }
+    .item-fields { display: none; }
+    .item-fields .fg label { font-size: 10px; color: #888; }
+    .item-fields .fg input { font-size: 12.5px; padding: 3px 6px; }
+
+    .btn-add { background: none; border: 1px dashed #1a3a5c; border-radius: 4px; color: #1a3a5c; cursor: pointer; font-size: 12px; padding: 5px; width: 100%; font-family: inherit; }
+    .btn-add:hover { background: #eaf0f8; }
+
+    /* pay nodes */
+    .pay-node { display: flex; gap: 5px; align-items: center; margin-bottom: 5px; }
+    .pay-node > label { font-size: 11px; color: #555; white-space: nowrap; min-width: 44px; font-weight: 600; }
+    .pay-node input.pn-lbl { flex: 1; border: 1px solid #ccc; border-radius: 4px; padding: 4px 6px; font-size: 12px; font-family: inherit; }
+    .pay-node input.pn-pct { width: 52px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 4px 5px; font-size: 12px; font-family: inherit; }
+    .pct-sign { font-size: 11px; color: #888; }
+    .pay-sum { font-size: 11px; text-align: right; margin-top: 2px; }
+    .pay-sum.ok { color: #1a7a30; font-weight: 700; }
+    .pay-sum.ng { color: #c03030; font-weight: 700; }
+
+    .btn-print { background: #1a3a5c; color: #fff; border: none; border-radius: 6px; padding: 10px; font-size: 14px; font-weight: 700; cursor: pointer; width: 100%; font-family: inherit; }
+    .btn-print:hover { background: #0e2440; }
+
+    /* ══ RIGHT PANEL ══ */
+    .panel-right { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 22px 14px 30px; gap: 18px; background: #b0b4bb; }
+
+    /* ══ A4 ══ */
+    .a4 {
+      width: 794px;
+      min-height: 1123px;
+      background: #fff;
+      box-shadow: 0 3px 18px rgba(0,0,0,0.2);
+      padding: 32px 44px 36px;
+      position: relative;
+      font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'Times New Roman', serif;
+      font-size: 14px; line-height: 1.5;
+    }
+
+    /* header */
+    .a4-hd { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
+    .a4-hd-co { font-size: 22px; font-weight: 900; }
+    .a4-hd-info { font-size: 12.5px; line-height: 1.9; margin-top: 4px; }
+    .a4-hd-info a { color: #00e; }
+    .a4-title { font-size: 36px; font-weight: 900; letter-spacing: 10px; align-self: center; }
+
+    /* tables */
+    .bt { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .bt th, .bt td { border: 1px solid #000; padding: 5px 9px; vertical-align: middle; }
+    .bt th { background: #f0f0f0; font-weight: 700; text-align: center; }
+    .bt td.lbl { background: #f0f0f0; font-weight: 700; text-align: center; white-space: nowrap; }
+    .bt td.r { text-align: right; }
+    .bt td.c { text-align: center; }
+    .mt6 { margin-top: 6px; }
+    .mt8 { margin-top: 8px; }
+
+    .to-line { font-size: 14px; margin-bottom: 5px; }
+    .to-line strong { font-size: 15px; }
+
+    /* totals — 對齊單價+金額兩欄 (18%+20% = 38% of table) */
+    .totals-wrap { display: flex; justify-content: flex-end; }
+    .totals-tbl { width: 38%; border-collapse: collapse; font-size: 14px; }
+    .totals-tbl td { border: 1px solid #000; border-top: none; padding: 5px 10px; font-size: 14px; white-space: nowrap; }
+    .totals-tbl td.lbl { background: #f0f0f0; font-weight: 700; text-align: center; width: 50%; font-size: 14px; }
+    .totals-tbl td.r { text-align: right; font-size: 14px; }
+    .totals-tbl tr.grand td { font-weight: 700; font-size: 14px; background: #e8e8e8; }
+
+    /* confirm + seal row */
+    .confirm-row { display: flex; margin-top: 8px; align-items: stretch; }
+    .seal-col {
+      width: 232px; flex-shrink: 0;
+      border: 1px solid #000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 10px 8px;
+    }
+    /* cropped seal ratio 1.4:1, 4cm height = 151px screen, width = 212px */
+    .seal-col img { height: 151px; width: 212px; object-fit: contain; opacity: 0.9; }
+    .confirm-tbl { flex: 1; border-collapse: collapse; font-size: 14px; margin-left: 18px; }
+    .confirm-tbl td { border: 1px solid #000; padding: 4px 12px; vertical-align: middle; font-size: 14px; }
+    .confirm-tbl td.lbl { background: #f0f0f0; font-weight: 700; text-align: center; white-space: nowrap; width: 72px; font-size: 14px; }
+    /* 報價確認說明列矮一點 */
+    .confirm-tbl tr.confirm-info td { padding: 3px 10px; font-size: 12.5px; color: #555; }
+    /* 客戶簽回列加高 */
+    .sig-box { min-height: 100px; }
+
+    /* page footer */
+    .pg-foot { text-align: right; font-size: 12px; color: #444; margin-top: 12px; border-top: 1px solid #aaa; padding-top: 4px; }
+
+    /* page 2 notes */
+    .notes-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .notes-body { font-size: 14px; line-height: 2.1; }
+    .n-row { display: flex; gap: 5px; margin-bottom: 1px; }
+    .n-num { min-width: 22px; font-weight: 700; flex-shrink: 0; }
+    .n-sub { margin-left: 22px; line-height: 2.1; }
+    .n-sub-row { display: flex; gap: 4px; }
+    .n-sub-num { min-width: 30px; }
+
+    @media print {
+      body { background: #fff; }
+      .panel-left { display: none !important; }
+      .panel-right { padding: 0; background: #fff; overflow: visible; display: block; }
+      .a4 { box-shadow: none; width: 100%; min-height: auto; padding: 12mm 14mm 14mm; page-break-after: always; }
+      .a4:last-child { page-break-after: avoid; }
+      .seal-col img { height: 4cm; width: 5.6cm; object-fit: contain; }
+      .seal-col { width: 6.2cm; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+<!-- ════════ LEFT PANEL ════════ -->
+<div class="panel-left">
+  <h1>報價單填寫</h1>
+
+  <!-- 客戶 -->
+  <div class="sec">
+    <h2>客戶資訊</h2>
+    <div class="fg"><label>公司名稱（謹致）</label>
+      <input type="text" id="coCo" placeholder="例：台灣醫材股份有限公司" /></div>
+    <div class="frow">
+      <div class="fg"><label>收件人</label>
+        <input type="text" id="coName" placeholder="例：陳大明 先生" /></div>
+      <div class="fg"><label>電話</label>
+        <input type="text" id="coPhone" placeholder="例：02-12345678#101" /></div>
+    </div>
+    <div class="fg"><label>地址</label>
+      <input type="text" id="coAddr" placeholder="例：台北市信義區市府路 1 號 5 樓" /></div>
+    <div class="frow">
+      <div class="fg"><label>傳真</label>
+        <input type="text" id="coFax" placeholder="NA" /></div>
+      <div class="fg"><label>統一編號</label>
+        <input type="text" id="coTaxId" placeholder="例：12345678" /></div>
+    </div>
+  </div>
+
+  <!-- 報價單資訊 -->
+  <div class="sec">
+    <h2>報價單資訊</h2>
+    <div class="frow">
+      <div class="fg"><label>報價單號碼</label>
+        <input type="text" id="qNo" /></div>
+      <div class="fg"><label>報價日期</label>
+        <input type="date" id="qDate" oninput="updatePreview()" /></div>
+    </div>
+    <div style="font-size:10.5px;color:#888;margin-top:2px">有效期限自動設為報價日 + 29 天</div>
+  </div>
+
+  <!-- 付款條件 -->
+  <div class="sec">
+    <h2>付款條件（三節點，合計 100%）</h2>
+    <div class="pay-node">
+      <label>節點 1</label>
+      <input class="pn-lbl" type="text" id="pn1l" placeholder="例：簽約" />
+      <input class="pn-pct" type="number" id="pn1p" value="100" min="0" max="100" oninput="checkPay()" />
+      <span class="pct-sign">%</span>
+    </div>
+    <div class="pay-node">
+      <label>節點 2</label>
+      <input class="pn-lbl" type="text" id="pn2l" placeholder="例：交件" />
+      <input class="pn-pct" type="number" id="pn2p" value="0" min="0" max="100" oninput="checkPay()" />
+      <span class="pct-sign">%</span>
+    </div>
+    <div class="pay-node">
+      <label>節點 3</label>
+      <input class="pn-lbl" type="text" id="pn3l" placeholder="例：驗收完成" />
+      <input class="pn-pct" type="number" id="pn3p" value="0" min="0" max="100" oninput="checkPay()" />
+      <span class="pct-sign">%</span>
+    </div>
+    <div class="fg"><label>付款方式說明</label>
+      <input type="text" id="payMethod" value="請給付請款發票一個月內期票或匯款" /></div>
+    <div id="paySum" class="pay-sum"></div>
+  </div>
+
+  <!-- 服務項目 -->
+  <div class="sec">
+    <h2>服務項目</h2>
+    <div id="itemsContainer"></div>
+    <button class="btn-add" onclick="addItem()">＋ 新增項目</button>
+  </div>
+
+  <!-- 稅率 -->
+  <div class="sec">
+    <h2>稅率</h2>
+    <div class="fg">
+      <select id="taxRate" onchange="updatePreview()">
+        <option value="0">0%（免稅）</option>
+        <option value="0.05" selected>5%（含稅）</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 說明欄位 -->
+  <div class="sec">
+    <h2>第二頁說明欄位</h2>
+    <div class="fg"><label>說明 1：作業內容（「協助＿＿」後接）</label>
+      <textarea id="n1" rows="2">辦理販賣業醫療器材許可執照變更申請。</textarea></div>
+    <div class="fg"><label>說明 2：客戶提供文件（自動帶入客戶名稱）</label>
+      <textarea id="n2" rows="2">公司章程、公司變更登記事項表等</textarea></div>
+    <div class="fg"><label>說明 3：不含費用</label>
+      <textarea id="n3" rows="2">本報價不含行政規費、預查費用、QMS 申請規費等，若有衍生需求將另行報價。</textarea></div>
+    <div class="fg"><label>說明 4：不含其他費用</label>
+      <textarea id="n4" rows="2">本報價不含相關技術文件翻譯費、印件裝訂費及寄送費用。</textarea></div>
+    <div class="fg"><label>說明 5：時程前言</label>
+      <textarea id="n5intro" rows="1">作業時程：以下不含審查時間：</textarea></div>
+    <div style="background:#f5f5f5;border:1px solid #e0e0e0;border-radius:4px;padding:7px 8px;margin-bottom:6px">
+      <div style="font-size:10.5px;font-weight:700;color:#555;margin-bottom:5px">時程 (1)</div>
+      <div class="frow">
+        <div class="fg"><label>項目名稱</label><input type="text" id="n5a" value="公司登記地址變更" /></div>
+        <div class="fg"><label>時程</label><input type="text" id="n5at" value="約 2 週" /></div>
+      </div>
+      <div class="fg"><label>審查單位（不含審查時間說明）</label>
+        <input type="text" id="n5a_unit" placeholder="例：經濟部" /></div>
+    </div>
+    <div style="background:#f5f5f5;border:1px solid #e0e0e0;border-radius:4px;padding:7px 8px;margin-bottom:6px">
+      <div style="font-size:10.5px;font-weight:700;color:#555;margin-bottom:5px">時程 (2)</div>
+      <div class="frow">
+        <div class="fg"><label>項目名稱</label><input type="text" id="n5b" value="販賣業醫療器材許可執照" /></div>
+        <div class="fg"><label>時程</label><input type="text" id="n5bt" value="約 4-6 週" /></div>
+      </div>
+      <div class="fg"><label>審查單位（不含審查時間說明）</label>
+        <input type="text" id="n5b_unit" placeholder="例：衛生局" /></div>
+    </div>
+    <div class="fg"><label>說明 6：簽名條款（自動帶入客戶名稱）</label>
+      <textarea id="n6" rows="2">若同意此報價單所列之價目與條款，請簽名並填寫日期。簽名回傳後此報價單將視為服務訂單以作為本案後續執行之依據。</textarea></div>
+  </div>
+
+  <button class="btn-print" onclick="window.print()">列印 / 儲存為 PDF</button>
+</div>
+
+<!-- ════════ RIGHT PANEL ════════ -->
+<div class="panel-right">
+
+  <!-- PAGE 1 -->
+  <div class="a4" id="pg1">
+    <div class="a4-hd">
+      <div>
+        <div class="a4-hd-co">協醫智科有限公司</div>
+        <div class="a4-hd-info">
+          220 新北市板橋區中山路一段 10 號 9 樓<br>
+          Tel：+886-930-020-850<br>
+          E-mail：<a href="mailto:ellen.chen@synermedtw.com">ellen.chen@synermedtw.com</a><br>
+          統一編號：00189767
+        </div>
+      </div>
+      <div class="a4-title">報 價 單</div>
+    </div>
+
+    <div class="to-line">
+      謹致　<strong id="pv-coCo"></strong>　　報價單號碼　<strong id="pv-qNo"></strong>
+    </div>
+
+    <!-- 客戶資料（左）＋ 付款條件（右）並排 -->
+    <table class="bt">
+      <tr>
+        <td class="lbl" style="width:62px">收件人</td>
+        <td id="pv-coName" style="width:22%"></td>
+        <td class="lbl" style="width:62px">報價日期</td>
+        <td id="pv-qDate" style="width:14%"></td>
+        <td class="lbl" style="width:60px" rowspan="4">付款<br>條件</td>
+        <td id="pv-payCond" rowspan="4" style="width:32%;font-size:13px;line-height:2;vertical-align:top;padding-top:7px"></td>
+      </tr>
+      <tr>
+        <td class="lbl">電話</td>
+        <td id="pv-coPhone"></td>
+        <td class="lbl">有效期限</td>
+        <td id="pv-qExpiry"></td>
+      </tr>
+      <tr>
+        <td class="lbl">地址</td>
+        <td colspan="3" id="pv-coAddr"></td>
+      </tr>
+      <tr>
+        <td class="lbl">傳真</td>
+        <td id="pv-coFax">NA</td>
+        <td class="lbl">統一編號</td>
+        <td id="pv-coTaxId"></td>
+      </tr>
+    </table>
+
+    <table class="bt mt8">
+      <thead>
+        <tr>
+          <th style="width:6%">項次</th>
+          <th style="width:36%">項目</th>
+          <th style="width:12%">醫材等級</th>
+          <th style="width:8%">數量</th>
+          <th style="width:18%">單價</th>
+          <th style="width:20%">金額 (新台幣)</th>
+        </tr>
+      </thead>
+      <tbody id="pv-tbody">
+        <tr><td colspan="6" style="text-align:center;color:#bbb;padding:12px">尚未新增項目</td></tr>
+      </tbody>
+    </table>
+
+    <div class="totals-wrap">
+      <table class="totals-tbl">
+        <tr><td class="lbl">小計</td><td class="r" id="pv-sub">0</td></tr>
+        <tr><td class="lbl" id="pv-taxLbl">營業稅(5%)</td><td class="r" id="pv-tax">0</td></tr>
+        <tr class="grand"><td class="lbl">合計</td><td class="r" id="pv-total">0</td></tr>
+      </table>
+    </div>
+
+    <!-- 報價確認 + 報價專用章：章在左，簽名在右 -->
+    <div class="confirm-row">
+      <div class="seal-col">
+        <img src="seal_cropped.png" alt="報價專用章" />
+      </div>
+      <table class="confirm-tbl">
+        <tr class="confirm-info">
+          <td class="lbl">報價確認</td>
+          <td colspan="3">客戶簽名確認後回傳，本單即視為服務訂單。</td>
+        </tr>
+        <tr>
+          <td class="lbl">客戶簽回</td>
+          <td class="sig-box" style="width:52%"></td>
+          <td class="lbl" style="width:52px">日期</td>
+          <td style="width:22%"></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="pg-foot">第 1 頁，共 2 頁</div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="a4" id="pg2">
+    <div class="a4-hd">
+      <div>
+        <div class="a4-hd-co">協醫智科有限公司</div>
+        <div class="a4-hd-info">
+          220 新北市板橋區中山路一段 10 號 9 樓<br>
+          Tel：+886-930-020-850<br>
+          E-mail：<a href="mailto:ellen.chen@synermedtw.com">ellen.chen@synermedtw.com</a><br>
+          統一編號：00189767
+        </div>
+      </div>
+      <div class="a4-title">報 價 單</div>
+    </div>
+
+    <div class="notes-title">【說明】</div>
+    <div class="notes-body" id="pv-notes"></div>
+    <div class="pg-foot" style="margin-top:18px">第 2 頁，共 2 頁</div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmtN = n => Math.round(n).toLocaleString('zh-TW');
+const fmtD = s => { if (!s) return '—'; const [y,m,d]=s.split('-'); return `${y}/${m}/${d}`; };
+
+const SERVICES = [
+  { name:'— 選擇服務項目 —', price:0 },
+  { name:'工廠設立許可', price:30000 },
+  { name:'工廠登記', price:25000 },
+  { name:'工廠設立許可及工廠登記', price:50000 },
+  { name:'製造業醫療器材許可執照', price:40000 },
+  { name:'製造業醫療器材許可執照變更', price:25000 },
+  { name:'販賣業醫療器材商許可執照', price:20000 },
+  { name:'販賣業醫療器材商許可執照變更', price:15000 },
+  { name:'醫療器材查驗登記（第一等級）', price:30000 },
+  { name:'醫療器材查驗登記（第二等級）', price:50000 },
+  { name:'醫療器材查驗登記（第三等級）', price:80000 },
+  { name:'醫療器材許可證變更', price:20000 },
+  { name:'公司設立登記', price:15000 },
+  { name:'公司登記變更（含預查）', price:10000 },
+  { name:'醫療器材商變更', price:23000 },
+  { name:'軟體醫療器材諮詢輔導', price:50000 },
+  { name:'技術文件製作', price:30000 },
+  { name:'法規諮詢顧問服務（月）', price:20000 },
+  { name:'其他（請填寫）', price:0 },
+];
+
+function initDefaults() {
+  const today = new Date();
+  const ts = d => d.toISOString().split('T')[0];
+  $('qDate').value = ts(today);
+  const y2 = today.getFullYear().toString().slice(2);
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const dd = String(today.getDate()).padStart(2,'0');
+  $('qNo').value = `Q${y2}${mm}${dd}01`;
+  $('pn1l').value = '簽約';
+  $('pn2l').value = '交件';
+  $('pn3l').value = '驗收完成';
+  $('pn1p').value = 100; $('pn2p').value = 0; $('pn3p').value = 0;
+  addItem();
+  addItem();
+  checkPay();
+}
+
+function checkPay() {
+  const s = (+$('pn1p').value||0)+(+$('pn2p').value||0)+(+$('pn3p').value||0);
+  const el=$('paySum');
+  el.textContent=`三節點合計：${s}%${s===100?' ✓':' ✗ 需合計 100%'}`;
+  el.className='pay-sum '+(s===100?'ok':'ng');
+  updatePreview();
+}
+
+let ic=0;
+function addItem(){
+  ic++;
+  const id=ic;
+  const div=document.createElement('div');
+  div.className='item-block'; div.id=`ib-${id}`;
+  const opts=SERVICES.map((s,i)=>`<option value="${i===0?'':s.name}" data-price="${s.price}">${s.name}</option>`).join('');
+  div.innerHTML=`
+    <div class="item-head">
+      <select id="isel-${id}" onchange="onSel(${id},this)">${opts}</select>
+      <button class="btn-rm" onclick="rmItem(${id})">×</button>
+    </div>
+    <div class="item-custom" id="icust-${id}">
+      <input type="text" placeholder="自行輸入項目名稱" oninput="updatePreview()" />
+    </div>
+    <div class="item-fields" id="ifields-${id}">
+      <div class="frow">
+        <div class="fg"><label>醫材等級</label>
+          <select id="igrd-${id}" onchange="updatePreview()" style="font-size:12.5px">
+            <option value="NA">NA</option>
+            <option value="I">I</option>
+            <option value="II">II</option>
+            <option value="III">III</option>
+          </select></div>
+        <div class="fg"><label>數量</label>
+          <input type="number" id="iqty-${id}" value="1" min="1" oninput="updatePreview()" style="text-align:center" /></div>
+        <div class="fg"><label>費用 (NTD)</label>
+          <input type="number" id="ipr-${id}" value="" min="0" placeholder="0" oninput="updatePreview()" style="text-align:right" /></div>
+      </div>
+    </div>`;
+  $('itemsContainer').appendChild(div);
+  updatePreview();
+}
+
+function onSel(id,sel){
+  const fields=$(`ifields-${id}`);
+  const cust=$(`icust-${id}`);
+  if(sel.value){
+    fields.style.display='block';
+    cust.style.display=sel.value==='其他（請填寫）'?'block':'none';
+    // auto-fill price
+    const opt=sel.options[sel.selectedIndex];
+    const p=parseInt(opt.dataset.price||0);
+    if(p) $(`ipr-${id}`).value=p;
+  } else {
+    fields.style.display='none';
+    cust.style.display='none';
+  }
+  updatePreview();
+}
+
+function rmItem(id){
+  const el=$(`ib-${id}`); if(el) el.remove(); updatePreview();
+}
+
+function getItems(){
+  const out=[];
+  document.querySelectorAll('#itemsContainer .item-block').forEach(b=>{
+    const id=b.id.replace('ib-','');
+    const sel=$(`isel-${id}`);
+    if(!sel?.value) return;
+    let name=sel.value==='其他（請填寫）'
+      ? ($(`icust-${id}`)?.querySelector('input')?.value.trim()||'（未填寫）')
+      : sel.value;
+    const qty=parseFloat($(`iqty-${id}`)?.value)||1;
+    const price=parseFloat($(`ipr-${id}`)?.value)||0;
+    const grd=$(`igrd-${id}`)?.value||'NA';
+    out.push({name,qty,price,grd,sub:qty*price});
+  });
+  return out;
+}
+
+function getExpiry(){
+  const v=$('qDate').value; if(!v) return '—';
+  const d=new Date(v); d.setDate(d.getDate()+29);
+  return fmtD(d.toISOString().split('T')[0]);
+}
+
+function txt(id){ return $(id)?$(id).value.trim():''; }
+
+function updatePreview(){
+  const co=txt('coCo')||'（客戶公司名稱）';
+  $('pv-coCo').textContent=co;
+  $('pv-qNo').textContent=txt('qNo')||'—';
+  $('pv-coName').textContent=txt('coName')||'—';
+  $('pv-qDate').textContent=fmtD($('qDate').value);
+  $('pv-qExpiry').textContent=getExpiry();
+  $('pv-coPhone').textContent=txt('coPhone')||'—';
+  $('pv-coAddr').textContent=txt('coAddr')||'—';
+  $('pv-coFax').textContent=txt('coFax')||'NA';
+  $('pv-coTaxId').textContent=txt('coTaxId')||'—';
+
+  // pay
+  const pl=[];
+  const p1l=txt('pn1l'),p1p=$('pn1p').value;
+  const p2l=txt('pn2l'),p2p=$('pn2p').value;
+  const p3l=txt('pn3l'),p3p=$('pn3p').value;
+  const pm=txt('payMethod');
+  if(p1l) pl.push(`項次 1：${p1l} ${p1p}%`);
+  if(p2l) pl.push(`項次 2：${p2l} ${p2p}%`);
+  if(p3l) pl.push(`項次 3：${p3l} ${p3p}%`);
+  if(pm) pl.push(pm);
+  $('pv-payCond').innerHTML=pl.join('<br>');
+
+  // items
+  const items=getItems();
+  const tbody=$('pv-tbody');
+  if(!items.length){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:#bbb;padding:12px">尚未新增項目</td></tr>';
+  } else {
+    tbody.innerHTML=items.map((it,i)=>`
+      <tr>
+        <td class="c">${i+1}</td>
+        <td>${it.name}</td>
+        <td class="c">${it.grd}</td>
+        <td class="c">${it.qty}</td>
+        <td class="r">${fmtN(it.price)}</td>
+        <td class="r">${fmtN(it.sub)}</td>
+      </tr>`).join('');
+  }
+
+  const sub=items.reduce((s,it)=>s+it.sub,0);
+  const rate=parseFloat($('taxRate').value);
+  const tax=sub*rate;
+  $('pv-sub').textContent=fmtN(sub);
+  $('pv-tax').textContent=fmtN(tax);
+  $('pv-total').textContent=fmtN(sub+tax);
+  $('pv-taxLbl').textContent=rate===0?'營業稅(0%)':`營業稅(${Math.round(rate*100)}%)`;
+
+  // notes
+  const n1=txt('n1'); const n2=txt('n2'); const n3=txt('n3'); const n4=txt('n4');
+  const n5i=txt('n5intro');
+  const n5a=txt('n5a')||'（自動帶入）'; const n5at=txt('n5at')||'（自動帶入）';
+  const n5au=txt('n5a_unit');
+  const n5b=txt('n5b')||'（自動帶入）'; const n5bt=txt('n5bt')||'（自動帶入）';
+  const n5bu=txt('n5b_unit');
+  const n6=txt('n6');
+  const exp=getExpiry();
+
+  const auTxt=n5au?`，不含${n5au}審查時間`:'';
+  const buTxt=n5bu?`，不含${n5bu}審查時間`:'';
+
+  $('pv-notes').innerHTML=`
+    <div class="n-row"><span class="n-num">1.</span><span>本報價單作業內容為協助 ${co} ${n1||'（自動帶入作業內容）'}</span></div>
+    <div class="n-row"><span class="n-num">2.</span><span>本案由 ${co} 提供相關公司資訊，包含但不限於下列文件：${n2||'（自動帶入文件清單）'}。</span></div>
+    <div class="n-row"><span class="n-num">3.</span><span>${n3||'（自動帶入）'}</span></div>
+    <div class="n-row"><span class="n-num">4.</span><span>${n4||'（自動帶入）'}</span></div>
+    <div class="n-row"><span class="n-num">5.</span><span>${n5i||'（自動帶入）'}</span></div>
+    <div class="n-sub">
+      <div class="n-sub-row"><span class="n-sub-num">（1）</span><span>${n5a}：${n5at}${auTxt}</span></div>
+      <div class="n-sub-row"><span class="n-sub-num">（2）</span><span>${n5b}：${n5bt}${buTxt}</span></div>
+    </div>
+    <div class="n-row"><span class="n-num">6.</span><span>${co} ${n6||'（自動帶入）'}</span></div>
+    <div class="n-row"><span class="n-num">7.</span><span>本報價單有效期限至 ${exp}。</span></div>
+  `;
+}
+
+document.querySelectorAll('input,select,textarea').forEach(el=>{
+  el.addEventListener('input',updatePreview);
+  el.addEventListener('change',updatePreview);
+});
+
+initDefaults();
+updatePreview();
+</script>
+</body>
+</html>
